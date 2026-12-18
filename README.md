@@ -7,6 +7,7 @@ Complete implementation and live verification of **Q1 (Containerization & Kubern
 | **Student Name** | Anushka Rajput |
 | **University Roll Number** | `2400291520059` |
 | **Forked GitHub Repository** | `https://github.com/AnaaOps/SSED-ESE-Set-A` |
+| **Pull Request URL** | `https://github.com/atindeRR/SSED-ESE-Set-A/pull/82` |
 | **Upstream Repository** | `https://github.com/atindeRR/SSED-ESE-Set-A` |
 | **Docker Hub Backend Image** | `anushkaa30/bookstore-backend:1.0.0` (`https://hub.docker.com/r/anushkaa30/bookstore-backend`) |
 | **Docker Hub Frontend Image** | `anushkaa30/bookstore-frontend:1.0.0` (`https://hub.docker.com/r/anushkaa30/bookstore-frontend`) |
@@ -121,38 +122,38 @@ kubectl rollout status deployment/prometheus deployment/kube-state-metrics deplo
 ```text
 $ kubectl get pods,svc,pvc,ingress,hpa -n bookstore
 NAME                            READY   STATUS    RESTARTS   AGE
-pod/backend-5ff6f99b4-ctxpg     1/1     Running   0          7m56s
-pod/backend-5ff6f99b4-dsrv9     1/1     Running   0          7m50s
-pod/frontend-7f6db99656-2rvmv   1/1     Running   0          12m
-pod/frontend-7f6db99656-kwbpf   1/1     Running   0          12m
-pod/postgres-77855f49f9-jn22k   1/1     Running   0          9m41s
+pod/backend-bdfb8cd9d-mr6zl     1/1     Running   0          30m
+pod/backend-bdfb8cd9d-zl249     1/1     Running   0          30m
+pod/frontend-7878ddbc4f-mwnfv   1/1     Running   0          21m
+pod/frontend-7878ddbc4f-scfb4   1/1     Running   0          21m
+pod/postgres-77855f49f9-jn22k   1/1     Running   0          50m
 
 NAME               TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
-service/backend    ClusterIP   10.96.237.161   <none>        3000/TCP       12m
-service/frontend   NodePort    10.96.241.164   <none>        80:30080/TCP   12m
-service/postgres   ClusterIP   10.96.137.140   <none>        5432/TCP       12m
+service/backend    ClusterIP   10.96.237.161   <none>        3000/TCP       52m
+service/frontend   NodePort    10.96.241.164   <none>        80:30080/TCP   52m
+service/postgres   ClusterIP   10.96.137.140   <none>        5432/TCP       52m
 
 NAME                                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-persistentvolumeclaim/postgres-pvc   Bound    pvc-2d48f0e2-d2e2-481b-afb7-b438acbfe67b   1Gi        RWO            standard       <unset>                 12m
+persistentvolumeclaim/postgres-pvc   Bound    pvc-2d48f0e2-d2e2-481b-afb7-b438acbfe67b   1Gi        RWO            standard       <unset>                 52m
 
 NAME                                          CLASS   HOSTS             ADDRESS   PORTS   AGE
-ingress.networking.k8s.io/bookstore-ingress   nginx   bookstore.local             80      12m
+ingress.networking.k8s.io/bookstore-ingress   nginx   bookstore.local             80      52m
 
 NAME                                              REFERENCE            TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
-horizontalpodautoscaler.autoscaling/backend-hpa   Deployment/backend   cpu: <unknown>/70%   2         5         2          12m
+horizontalpodautoscaler.autoscaling/backend-hpa   Deployment/backend   cpu: <unknown>/70%   2         5         2          52m
 ```
 
 ```text
 $ kubectl get pods,svc -n monitoring
 NAME                                      READY   STATUS    RESTARTS   AGE
-pod/grafana-695f74977-4qz8w               1/1     Running   0          12m
-pod/kube-state-metrics-5799bdb97c-fg84c   1/1     Running   0          12m
-pod/prometheus-746c7b5f7b-ssb6j           1/1     Running   0          12m
+pod/grafana-695f74977-4qz8w               1/1     Running   0          52m
+pod/kube-state-metrics-5799bdb97c-fg84c   1/1     Running   0          52m
+pod/prometheus-746c7b5f7b-ssb6j           1/1     Running   0          52m
 
 NAME                         TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
-service/grafana              NodePort    10.96.230.220   <none>        3000:30300/TCP   12m
-service/kube-state-metrics   ClusterIP   10.96.97.124    <none>        8080/TCP         12m
-service/prometheus           NodePort    10.96.249.253   <none>        9090:30090/TCP   12m
+service/grafana              NodePort    10.96.230.220   <none>        3000:30300/TCP   52m
+service/kube-state-metrics   ClusterIP   10.96.97.124    <none>        8080/TCP         52m
+service/prometheus           NodePort    10.96.249.253   <none>        9090:30090/TCP   52m
 ```
 
 ### API Connectivity & PostgreSQL PVC Persistence
@@ -172,6 +173,16 @@ kubectl delete pod -l app=postgres -n bookstore
 kubectl rollout status deployment/postgres -n bookstore
 curl -s http://localhost:30080/api/orders
 # -> [{"id":1,"order_id":"ORD-1797569319784","book_ids":[1,2],"created_at":"2026-12-18T04:48:39.784Z"}]
+
+# Verify backend Prometheus metrics endpoint
+curl -s http://localhost:30080/metrics
+# -> # TYPE process_cpu_seconds_total counter
+# -> process_cpu_seconds_total 12.590831999999997
+# -> # TYPE http_requests_total counter
+# -> http_requests_total{method="GET",route="/health",status_code="200"} 482
+# -> http_requests_total{method="GET",route="/metrics",status_code="200"} 120
+# -> http_requests_total{method="GET",route="/api/books",status_code="200"} 1
+# -> http_requests_total{method="GET",route="/api/orders",status_code="200"} 2
 ```
 
 For full Q2 PromQL explanations, Grafana panel details, and controlled 5xx alert verification, see [`MONITORING.md`](MONITORING.md).

@@ -20,7 +20,23 @@ This guide documents how to deploy and verify Prometheus, `kube-state-metrics`, 
   - Dashboard JSON export: [`grafana/dashboards/online-bookstore-monitoring.json`](grafana/dashboards/online-bookstore-monitoring.json)
   - Alert rule provisioning: [`grafana/provisioning/alerting/bookstore-alerts.yaml`](grafana/provisioning/alerting/bookstore-alerts.yaml)
 
-## 2. Deploy Monitoring Stack on Kubernetes
+## 2. Backend `/metrics` Endpoint Evidence
+
+Live output from `curl -s http://localhost:30080/metrics`:
+
+```text
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 12.590831999999997
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/api/simulate-error",status_code="500"} 0
+http_requests_total{method="GET",route="/health",status_code="200"} 482
+http_requests_total{method="GET",route="/metrics",status_code="200"} 120
+http_requests_total{method="GET",route="/api/books",status_code="200"} 1
+http_requests_total{method="GET",route="/api/orders",status_code="200"} 2
+http_requests_total{method="GET",route="/api/books",status_code="304"} 1
+```
+
+## 3. Deploy Monitoring Stack on Kubernetes
 
 ```bash
 kubectl apply -f k8s/monitoring/
@@ -31,7 +47,7 @@ Access URLs (via `kind` NodePort mappings or `kubectl port-forward`):
 - **Prometheus UI:** `http://localhost:30090` (`kubectl port-forward -n monitoring svc/prometheus 9090:9090`)
 - **Grafana UI:** `http://localhost:30300` (`kubectl port-forward -n monitoring svc/grafana 3030:3000`) — credentials: `admin` / `admin123`
 
-## 3. PromQL Queries & Interpretation
+## 4. PromQL Queries & Interpretation
 
 ### Query 1 — HTTP Request Rate
 ```promql
@@ -51,7 +67,7 @@ sum(rate(container_cpu_usage_seconds_total{namespace="bookstore", container!="",
 ```
 - **Interpretation:** Aggregates per-second CPU core consumption across all application containers (`frontend`, `backend`, `postgres`) in the `bookstore` namespace while filtering out empty cgroup entries and `POD` pause sandboxes. Observed live value: `~0.017–0.025 CPU cores`.
 
-## 4. Grafana Dashboard (`Online Bookstore Monitoring`)
+## 5. Grafana Dashboard (`Online Bookstore Monitoring`)
 
 Dashboard export: [`grafana/dashboards/online-bookstore-monitoring.json`](grafana/dashboards/online-bookstore-monitoring.json)
 
@@ -62,7 +78,7 @@ Panels included:
 4. **Backend Pod Availability & Readiness** — Stat panel (`sum(kube_pod_status_ready{namespace="bookstore", pod=~"backend-.*", condition="true"})` and `kube_deployment_spec_replicas{namespace="bookstore", deployment="backend"}`)
 5. **HTTP 5xx Error Rate (%) — Alert Threshold 5%** — Time series with 5% threshold line
 
-## 5. Alert Rule Configuration & False-Alert Prevention
+## 6. Alert Rule Configuration & False-Alert Prevention
 
 Rule Name: **`Bookstore High HTTP 5xx Error Rate`** (`grafana/provisioning/alerting/bookstore-alerts.yaml`)
 - **Evaluation Interval:** `30s`
@@ -89,7 +105,7 @@ Observed Grafana alert state transitions:
 - `Alerting` (Firing after 2 minutes): `A=26.00%`, `B=0.994 req/s`, `E=1`
 - `Normal` (Recovered once `[5m]` rate window returned to 0% 5xx): `A=0.00%`, `B=0.670 req/s`, `E=0`
 
-## 6. Evidence Screenshots
+## 7. Evidence Screenshots
 
 - [`screenshots/01-bookstore-ui.png`](screenshots/01-bookstore-ui.png)
 - [`screenshots/02-prometheus-targets.png`](screenshots/02-prometheus-targets.png)
